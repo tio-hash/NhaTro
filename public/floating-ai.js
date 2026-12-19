@@ -6,6 +6,7 @@ const welcome = {
   property: 'Bạn muốn tìm phòng, hỏi giá dịch vụ hay nội quy? Chế độ này dùng dữ liệu tra cứu hiện tại của website.',
   owner: 'Bạn muốn tra cứu doanh thu, công nợ, điện nước hay hợp đồng? Chế độ này dùng dữ liệu thuộc tài khoản chủ nhà.'
 }
+function canUseOwnerMode(role) { return role === 'owner' || role === 'admin' }
 function el(id) { return widget.querySelector('#' + id) }
 function status(text) { el('nm-ai-status').textContent = text }
 function refresh() {
@@ -98,6 +99,7 @@ async function send(ev) {
   if (busy || !current) return
   const input = el('nm-ai-input'), question = input.value.trim(), selected = mode
   if (!question) return
+  if (selected === 'owner' && !canUseOwnerMode(current.me?.role)) { status('Bạn không có quyền sử dụng chế độ này.'); return }
   if (selected !== 'general' && question.length > 400) { status('Câu hỏi tra cứu tối đa 400 ký tự.'); return }
   const list = transcripts[selected]
   const messages = modelHistory(list, question)
@@ -141,7 +143,7 @@ function mount() {
   widget.innerHTML = `<button type="button" id="nm-ai-toggle" aria-label="Mở Nhà Mình AI" aria-expanded="false">✦ <span>AI</span></button>
   <section id="nm-ai-panel" aria-label="Nhà Mình AI" hidden>
     <div class="nm-ai-head"><div><strong>✦ Nhà Mình AI</strong><small id="nm-ai-status" role="status">Trợ lý cục bộ</small></div><div><button type="button" id="nm-ai-new" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">＋</button><button type="button" id="nm-ai-close" aria-label="Thu nhỏ">×</button></div></div>
-    <div class="nm-ai-tools"><label for="nm-ai-mode">Chế độ</label><select id="nm-ai-mode"><option value="general">AI phổ thông</option><option value="property">Tra cứu nhà trọ</option><option value="owner" hidden disabled>Trợ lý chủ nhà</option></select><button type="button" id="nm-ai-check">Kiểm tra AI</button></div>
+    <div class="nm-ai-tools"><label for="nm-ai-mode">Chế độ</label><select id="nm-ai-mode"><option value="general">AI phổ thông</option><option value="property">Tra cứu nhà trọ</option></select><button type="button" id="nm-ai-check">Kiểm tra AI</button></div>
     <div id="nm-ai-log" role="log" aria-label="Hội thoại" aria-live="off"></div>
     <form id="nm-ai-form"><textarea id="nm-ai-input" rows="2" maxlength="2000" required placeholder="Nhập câu hỏi..." aria-label="Câu hỏi"></textarea><div class="nm-ai-sendrow"><button type="button" id="nm-ai-stop" hidden>Dừng</button><button type="submit" id="nm-ai-send">Gửi ↑</button></div></form>
     <small class="nm-ai-foot">AI có thể mắc lỗi. Hội thoại chỉ lưu trong phiên trang này.</small>
@@ -153,7 +155,13 @@ function mount() {
   el('nm-ai-close').onclick = () => open(false)
   el('nm-ai-check').onclick = checkStatus
   el('nm-ai-new').onclick = () => { if (busy) return; transcripts[mode].length = 0; el('nm-ai-input').value = ''; refresh(); checkStatus() }
-  el('nm-ai-mode').onchange = ev => { mode = ev.target.value; generation++; el('nm-ai-input').value = ''; refresh(); checkStatus() }
+  el('nm-ai-mode').onchange = ev => {
+    const next = ev.target.value
+    if (!['general', 'property'].includes(next) && !(next === 'owner' && canUseOwnerMode(current?.me?.role))) {
+      ev.target.value = mode; status('Bạn không có quyền sử dụng chế độ này.'); return
+    }
+    mode = next; generation++; el('nm-ai-input').value = ''; refresh(); checkStatus()
+  }
   el('nm-ai-stop').onclick = () => controller?.abort()
   el('nm-ai-form').onsubmit = send
   el('nm-ai-input').onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); if (!busy) el('nm-ai-form').requestSubmit() } }
@@ -165,7 +173,11 @@ export function syncFloatingChat(data, state) {
   const changed = current && (current.csrf !== data.csrf || current.me?.id !== data.me?.id || current.me?.role !== data.me?.role)
   current = { csrf: data.csrf, today: data.today, me: data.me ? { id: data.me.id, role: data.me.role } : null }
   context = state
-  const option = el('nm-ai-mode').querySelector('[value=owner]')
-  option.hidden = option.disabled = current.me?.role !== 'owner'
-  if (changed) { clearAll(); if (!el('nm-ai-panel').hidden) checkStatus() }
+  const select = el('nm-ai-mode'), option = select.querySelector('[value=owner]')
+  const allowed = canUseOwnerMode(current.me?.role)
+  if (allowed && !option) {
+    const item = document.createElement('option')
+    item.value = 'owner'; item.textContent = 'Trợ lý chủ nhà'; select.append(item)
+  } else if (!allowed && option) option.remove()
+  if (changed || (!allowed && mode === 'owner')) { clearAll(); if (!el('nm-ai-panel').hidden) checkStatus() }
 }

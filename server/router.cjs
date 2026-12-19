@@ -151,6 +151,7 @@ function router(d) {
         const isOwner = u.role === 'owner'
         check(
           isOwner ||
+            (action === 'ask' && u.role === 'admin') ||
             action === 'seen' ||
             (u.role === 'tenant' && ['link', 'pay', 'issue'].includes(action)),
           'Không có quyền',

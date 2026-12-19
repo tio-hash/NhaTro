@@ -127,9 +127,18 @@ Bấm nút **AI** ở góc dưới bên phải website để mở cửa sổ h�
 |---|---|---|
 | AI phổ thông | Hỏi kiến thức, giải thích, dịch thuật, lập trình, toán cơ bản và trò chuyện nhiều lượt | Qwen3.5:4B qua Ollama |
 | Tra cứu nhà trọ | Tra cứu phòng trống, giá thuê, dịch vụ và nội quy | Chatbot A01, dữ liệu SQLite theo phạm vi được phép |
-| Trợ lý chủ nhà | Tra cứu doanh thu, lợi nhuận, công nợ, điện nước, hợp đồng | Trợ lý A05, dữ liệu theo quyền chủ nhà |
+| Trợ lý chủ nhà | Tra cứu doanh thu, lợi nhuận, công nợ, điện nước, hợp đồng | Trợ lý A05, dữ liệu trong phạm vi chủ nhà hoặc Admin |
 
-Chế độ Trợ lý chủ nhà chỉ xuất hiện với tài khoản chủ nhà. Chọn chế độ phù hợp trong danh sách ở đầu cửa sổ chat. Các trang hỏi đáp và trợ lý nghiệp vụ cũ vẫn được giữ nguyên.
+### Phân quyền chế độ AI
+
+| Tài khoản | AI phổ thông | Tra cứu nhà trọ | Trợ lý chủ nhà |
+|---|---|---|---|
+| Khách | Có | Có | Không |
+| Người thuê | Có | Có | Không |
+| Chủ nhà | Có | Có | Có |
+| Admin | Có | Có | Có |
+
+Chế độ Trợ lý chủ nhà chỉ xuất hiện với chủ nhà và Admin. Backend `/ask` kiểm tra vai trò từ session: khách nhận HTTP 401, người thuê nhận HTTP 403. Chủ nhà chỉ tra cứu dữ liệu thuộc phạm vi sở hữu; Admin được đọc số liệu của tất cả khu theo phạm vi quản trị hiện có. Quyền mới của Admin chỉ áp dụng cho truy vấn A05, không cấp thêm quyền tạo, sửa hoặc xóa dữ liệu. Lịch sử hội thoại bị xóa khi đổi phiên hoặc tài khoản. Các trang hỏi đáp và trợ lý nghiệp vụ cũ vẫn được giữ nguyên.
 
 ### Tính năng mới
 
@@ -227,6 +236,7 @@ node scripts/erd.cjs
 | Hạng mục | Kết quả ghi nhận |
 |---|---|
 | Kiểm thử tự động `node --test` trên Windows | **24/24 PASS**, 0 fail, khoảng 6,18 giây |
+| Kiểm thử bản phân quyền AI (Node 22.16.0, `--experimental-sqlite`, môi trường kiểm tra độc lập) | **25/25 PASS**, 0 fail; cần chạy lại trên Windows sau khi cập nhật |
 | Phạm vi bộ test | 23 test cũ + 1 test tích hợp chatbot với Ollama mô phỏng |
 | Model thật | Đã chạy Qwen3.5:4B và ghi nhận `100% GPU` trên laptop thử nghiệm |
 | Giao diện thật | Đã mở bong bóng Nhà Mình AI và nhận câu trả lời tiếng Việt từ model trên website |
