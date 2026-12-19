@@ -1,0 +1,1 @@
+﻿Tiếp tục dự án từ TIEN_DO.md và mã hiện có. Đọc PROMPT_CODEX.md, DE_BAI.md, NGHIEM_THU.md và docs/DOI_CHIEU.md nếu có. Chạy lại kiểm tra môi trường và các test liên quan. Đối chiếu việc đã làm rồi hoàn thành phần còn thiếu, kể cả chức năng nâng cao, AI và tài liệu. Không làm lại từ đầu, không xóa hoặc nạp đè dữ liệu, không tải lại thư viện.
