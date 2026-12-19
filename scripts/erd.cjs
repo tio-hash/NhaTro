@@ -5,7 +5,7 @@ const groups = {
   'Tài khoản và thông tin': ['users', 'sessions', 'tokens', 'audit', 'notices'],
   'Không gian cho thuê': ['sites', 'buildings', 'floors', 'rooms', 'repairs', 'people'],
   'Thuê và bàn giao': ['leases', 'members', 'history', 'deposits', 'assets', 'handovers'],
-  'Đo đếm và tài chính': ['rates', 'meters', 'readings', 'bills', 'lines', 'payments', 'ledger'],
+  'Đo đếm và tài chính': ['rates', 'meters', 'readings', 'bills', 'lines', 'payments', 'ledger', 'adjustments'],
   'Vận hành và tìm phòng': ['issues', 'steps', 'listings', 'appointments'],
 }
 const labels = [
@@ -33,6 +33,7 @@ const labels = [
   'Dòng hóa đơn',
   'Thanh toán',
   'Thu chi khác',
+  'Giảm nghĩa vụ',
   'Sự cố',
   'Tiến độ',
   'Tin đăng',
@@ -91,7 +92,7 @@ const columns = {
 }
 const label = (k) => labels[tables.indexOf(k)]
 let doc =
-  '# Sơ đồ và từ điển SQLite\n\nMở [sơ đồ ngoại tuyến](ERD.html) bằng trình duyệt. Chạy lại bằng `node scripts/erd.cjs`. Nguồn là migration server/001.sql. Mỗi mũi tên đi từ bảng con sang khóa id của bảng cha. PK là khóa chính, FK là khóa ngoại. Dấu ! là NOT NULL hoặc PK. Đối chiếu CHECK, UNIQUE và giá trị mặc định trong DDL dưới từng bảng.\n'
+  '# Sơ đồ và từ điển SQLite\n\nMở [sơ đồ ngoại tuyến](ERD.html) bằng trình duyệt. Chạy lại bằng `node scripts/erd.cjs`. Nguồn là migration server/001.sql và server/002.sql. Mỗi mũi tên đi từ bảng con sang khóa id của bảng cha. PK là khóa chính, FK là khóa ngoại. Dấu ! là NOT NULL hoặc PK. Đối chiếu CHECK, UNIQUE và giá trị mặc định trong DDL dưới từng bảng.\n'
 let html =
   '<!doctype html><html lang="vi"><meta charset="utf-8"><title>Nhà Mình · Sơ đồ dữ liệu</title><style>body{max-width:1100px;margin:auto;padding:24px;background:#eef5f3;color:#12413c;font:16px system-ui}svg{background:white;width:100%;border-radius:16px}text{font:15px system-ui;fill:#12413c}.key{font-weight:700}.field{font-size:13px}section{break-inside:avoid}a{color:teal}h1{margin-bottom:10px}</style><h1>Nhà Mình · ' +
   tables.length +
@@ -125,7 +126,7 @@ for (const [group, names] of Object.entries(groups)) {
           table,
           c.name,
           fk.table,
-          (table === 'listings' ? '1' : 'N') + ' → 1' + (c.notnull ? '' : ' ?'),
+          (['listings','adjustments'].includes(table) ? '1' : 'N') + ' → 1' + (c.notnull ? '' : ' ?'),
         ])
       }
     }
@@ -188,7 +189,7 @@ for (const [group, names] of Object.entries(groups)) {
   html += '</svg></section>'
 }
 doc +=
-  '\n## Chỉ mục tường minh và khung nhìn\n\nunits nối phòng qua tầng, tòa và khu để lấy chủ. balances lấy tổng trừ các giao dịch đã duyệt. Hai khung nhìn không lưu thêm bản sao.\n\n```sql\n' +
+  '\n## Chỉ mục tường minh và khung nhìn\n\nunits nối phòng qua tầng, tòa và khu để lấy chủ. balances trừ điều chỉnh khỏi tổng gốc, đối chiếu số đã thu để tách dư nợ, thu vượt và phần còn phải hoàn. Hai khung nhìn không lưu thêm bản sao.\n\n```sql\n' +
   d
     .all("SELECT sql FROM sqlite_master WHERE type IN ('index','view') AND sql IS NOT NULL")
     .map((a) => a.sql + ';')

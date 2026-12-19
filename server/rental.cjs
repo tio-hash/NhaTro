@@ -83,6 +83,11 @@ function calculate(d, l, p, room) {
   }
   return { lines, missing, total: lines.reduce((a, r) => a + r.amount, 0) }
 }
+// Neo vào kỳ gốc kể cả khi lập bù sau nhiều tháng.
+function dueDate(start, period) {
+  const regular = period + '-10'
+  return start > regular ? days(start, 7) : regular
+}
 function missingPeriods(d, x, save = false) {
   const pending = []
   for (const l of x.leases) {
@@ -94,12 +99,20 @@ function missingPeriods(d, x, save = false) {
         pending.push({ lease: l.id, room: l.room, period: p, missing })
         continue
       }
-      const bill = d.add('bills', { lease: l.id, period: p, due: p + '-10', total })
+      const due = dueDate(l.start, p)
+      const bill = d.add('bills', { lease: l.id, period: p, due, total })
       for (const row of lines) d.add('lines', { bill, ...row })
       notifyLease(
         d,
         l.id,
-        'Hóa đơn ' + r.name + ' kỳ ' + p + ' · ' + money(total) + ' · hạn 10/' + p.slice(5),
+        'Hóa đơn ' +
+          r.name +
+          ' kỳ ' +
+          p +
+          ' · ' +
+          money(total) +
+          ' · hạn ' +
+          due.split('-').reverse().join('/'),
       )
     }
   }
@@ -201,10 +214,10 @@ function rental(d, x, action, b) {
       const unit = find(x, 'rooms', l.room)
       const bill = x.bills.find((a) => a.lease === l.id && a.period === month(closed))
       if (bill && closed < l.end && closed < last(month(closed))) {
-        // Giữ giá đã chốt, hoàn phần ngày không sử dụng bằng phiếu chi riêng.
+        // Giữ giá đã chốt, giảm nghĩa vụ trước khi xét khoản hoàn.
         const before = month(l.end) === month(closed) ? +l.end.slice(-2) : +last(month(closed)).slice(-2)
         const first = month(l.start) === month(closed) ? +l.start.slice(-2) : 1
-        const refund = x.lines
+        const reduction = x.lines
           .filter((z) => z.bill === bill.id && z.old === null)
           .reduce(
             (s, z) =>
@@ -213,14 +226,10 @@ function rental(d, x, action, b) {
               Math.round((z.price * z.qty * (+closed.slice(-2) - first + 1)) / (before - first + 1)),
             0,
           )
-        if (refund > 0)
-          d.add('ledger', {
-            site: unit.site,
-            day: t,
-            kind: 'Chi',
-            amount: refund,
-            detail: 'Hoàn ngày dư hóa đơn #' + bill.id,
-          })
+        if (reduction > 0) {
+          d.add('adjustments', { bill: bill.id, day: t, amount: reduction })
+          notifyLease(d, l.id, 'Hóa đơn #' + bill.id + ' giảm ' + money(reduction) + ' khi thanh lý')
+        }
       }
       d.edit('leases', l.id, { closed })
       d.add('deposits', { lease: l.id, day: t, kind: 'Hoàn cọc', amount: l.deposit - amount, reason })
@@ -318,6 +327,25 @@ function rental(d, x, action, b) {
       else notifyLease(d, z.lease, text)
       return {}
     }
+    case 'refund': {
+      const bill = item('bills')
+      check(bill.refund > 0, 'Không còn tiền cần hoàn')
+      const room = find(x, 'leases', bill.lease).room
+      const ledger = d.add('ledger', {
+        site: find(x, 'rooms', room).site,
+        day: t,
+        amount: bill.refund,
+        kind: 'Chi',
+        detail: 'Hoàn tiền đã thu vượt hóa đơn #' + bill.id,
+      })
+      check(
+        d.run('UPDATE adjustments SET ledger=? WHERE bill=? AND ledger IS NULL', ledger, bill.id)
+          .changes === 1,
+        'Đã xác nhận hoàn',
+      )
+      notifyLease(d, bill.lease, 'Đã hoàn ' + money(bill.refund) + ' cho hóa đơn #' + bill.id)
+      return {}
+    }
     case 'ledger': {
       const site = find(x, 'sites', num('site')).id,
         when = day('day')
@@ -334,4 +362,4 @@ function rental(d, x, action, b) {
     }
   }
 }
-module.exports = { rental, types, missingPeriods, notice, notifyLease }
+module.exports = { dueDate, rental, types, missingPeriods, notice, notifyLease }

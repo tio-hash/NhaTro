@@ -86,6 +86,8 @@ function connect(file = process.env.DB_PATH || '.local/nha.sqlite', clock = Date
   }
   if (!get('PRAGMA user_version').user_version)
     tx(() => db.exec(fs.readFileSync(path.join(__dirname, '001.sql'), 'utf8')))
+  if (get('PRAGMA user_version').user_version === 1)
+    tx(() => db.exec(fs.readFileSync(path.join(__dirname, '002.sql'), 'utf8')))
   // Tên cột và tên bảng chỉ do các mô-đun máy chủ chỉ định.
   function add(table, obj) {
     return run(

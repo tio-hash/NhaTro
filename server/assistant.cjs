@@ -36,6 +36,25 @@ const samples = [
     'lãi ròng nửa năm',
   ],
 ].flatMap((group, i) => group.map((text) => ({ text, intent: i + 1 })))
+function timeRange(q, today, selected) {
+  const target = q.split(/so voi|so cung/)[0]
+  const iso = target.match(/\b(20\d\d) (\d{1,2})\b/)
+  const vn = target.match(/\b(\d{1,2}) (?:nam )?(20\d\d)\b/)
+  if (iso || vn) {
+    const period = iso ? iso[1] + '-' + iso[2].padStart(2, '0') : vn[2] + '-' + vn[1].padStart(2, '0')
+    return { period: input({ period }).period(), count: 1 }
+  }
+  if (/thang (truoc|vua roi|gan nhat da ket thuc)/.test(target))
+    return { period: month(today, -1), count: 1 }
+  const range = target.match(/\b(\d+) thang\b/)
+  if (range) {
+    const count = Number(range[1])
+    check(count >= 1 && count <= 60, 'Chọn từ 1 đến 60 tháng')
+    return { period: month(today), count }
+  }
+  if (/thang nay|hien tai/.test(target)) return { period: month(today), count: 1 }
+  return { period: selected }
+}
 function ask(d, x, b) {
   const raw = input(b).str('question', 400),
     q = norm(raw)
@@ -49,11 +68,21 @@ function ask(d, x, b) {
     )
   )
     return unknown
+  const direct = [
+    /doanh thu|thuc thu/,
+    /chi phi|thuc chi/,
+    /tong cong no|cong no hien tai/,
+    /phong trong/,
+    /lap day/,
+    /bao tri/,
+    /nguoi (dang )?thue/,
+  ].flatMap((re, i) => (re.test(q) ? [5 + i] : []))
+  if (direct.length > 1 || (direct.length && /loi nhuan|thu tru chi/.test(q))) return unknown
   const scores = rank(q, samples),
     best = scores[0],
     second = scores.find((a) => a.intent !== best.intent)
-  if (best.score < 0.15 || best.score - second.score < 0.03) return unknown
-  const intent = best.intent
+  if (!direct.length && (best.score < 0.15 || best.score - second.score < 0.03)) return unknown
+  const intent = direct[0] || best.intent
   const clues = [
     null,
     /\b(no|chua|thieu)\b/,
@@ -61,28 +90,65 @@ function ask(d, x, b) {
     /\b(han|hop dong|dao han)\b/,
     /loi nhuan|\b(lai|loi lo|thu tru chi)\b/,
   ]
-  if (!clues[intent].test(q) || clues.filter((a) => a && a.test(q)).length > 1) return unknown
+  if (!direct.length && (!clues[intent].test(q) || clues.filter((a) => a && a.test(q)).length > 1))
+    return unknown
   const zones = x.sites.filter((a) => (' ' + q + ' ').includes(' ' + norm(a.name) + ' '))
   if (zones.length > 1 || (!zones.length && /\bkhu\b/.test(q)))
     return { answer: 'Hãy chọn một khu thuộc tài khoản của bạn.' }
   let { site, period } = filter(x, { site: zones[0]?.id || b.site, period: b.period })
-  const explicit = q.match(/\b(20\d\d) (\d{1,2})\b/),
-    vn = q.match(/\b(?:thang )?(\d{1,2}) (?:nam )?(20\d\d)\b/)
-  if (explicit || vn)
-    period = input({
-      period: explicit
-        ? explicit[1] + '-' + explicit[2].padStart(2, '0')
-        : vn[2] + '-' + vn[1].padStart(2, '0'),
-    }).period()
-  else if (/thang nay|hien tai|gan nhat/.test(q)) period = month(x.today)
-  else if (q.includes('thang truoc') && !q.includes('so voi') && intent !== 2)
-    period = month(x.today, -1)
+  const range = timeRange(q, x.today, period)
+  period = range.period
   const zone = site ? x.sites.find((a) => a.id === site).name : 'Tất cả khu'
   const rooms = new Map(x.rooms.filter((r) => !site || r.site === site).map((r) => [r.id, r.name]))
   const leases = x.leases.filter((l) => rooms.has(l.room)),
     room = (l) => rooms.get(l.room) + ' (#' + l.id + ')'
   const result = { intent, site, period, page: ['', 'bills', 'meters', 'leases', 'dashboard'][intent] }
   let answer = zone + ' · ' + (intent === 3 ? x.today : period) + '\n'
+  if (intent >= 5) {
+    const rows = series(x, site, period, range.count || 1)
+    const stats = rows.at(-1)
+    const allDebt = intent === 7 && !/thang|20\d\d/.test(q)
+    if (intent <= 7) {
+      const total = allDebt
+        ? sum(
+            x.bills.filter((z) => leases.some((l) => l.id === z.lease)),
+            'debt',
+          )
+        : sum(rows, ['received', 'expense', 'debt'][intent - 5])
+      const label = ['Doanh thu đã thu', 'Tổng chi phí', 'Tổng công nợ'][intent - 5]
+      const span = allDebt ? 'mọi kỳ đến ' + x.today : rows[0].period + ' → ' + period
+      return {
+        ...result,
+        total,
+        mode: allDebt ? 'allDebt' : intent === 5 ? 'received' : '',
+        page: rows.length > 1 ? 'dashboard' : ['payments', 'ledger', 'bills'][intent - 5],
+        answer: zone + ' · ' + span + '\n' + label + ' · ' + money(total),
+      }
+    }
+    const at = stats.day
+    const active = leases.filter((l) => l.start <= at && l.end >= at && (!l.closed || l.closed > at))
+    const maintenance = x.repairs.filter(
+      (r) => rooms.has(r.room) && r.start <= at && (!r.end || r.end > at),
+    )
+    const people = new Set(
+      x.members.filter((m) => active.some((l) => l.id === m.lease)).map((m) => m.person),
+    )
+    const total = [stats.usable - stats.occupied, stats.occupancy, maintenance.length, people.size][
+      intent - 8
+    ]
+    const detail = [
+      total + ' phòng trống',
+      'Lấp đầy ' + (stats.occupancy == null ? 'chưa có phòng khả dụng' : stats.occupancy + '%'),
+      maintenance.length + ' phòng bảo trì · ' + maintenance.map((r) => rooms.get(r.room)).join(', '),
+      people.size + ' người đang thuê',
+    ][intent - 8]
+    return {
+      ...result,
+      total,
+      page: intent === 11 ? 'leases' : 'rooms',
+      answer: zone + ' · ' + at + '\n' + detail,
+    }
+  }
   if (intent === 1) {
     const rows = x.bills.filter(
       (z) => z.period === period && z.debt > 0 && leases.some((l) => l.id === z.lease),
@@ -162,11 +228,7 @@ function ask(d, x, b) {
       ' hợp đồng\n' +
       rows.map((l) => room(l) + ' · ' + l.end).join('\n')
   } else {
-    const n = Number(
-      (!explicit && !vn && q.match(/(\d+) thang/)?.[1]) ||
-        (/thang nay|thang truoc/.test(q) || explicit || vn ? 1 : 6),
-    )
-    check(n >= 1 && n <= 60, 'Chọn từ 1 đến 60 tháng')
+    const n = range.count ?? 6
     const rows = series(x, site, period, n)
     result.total = sum(rows, 'profit')
     answer +=

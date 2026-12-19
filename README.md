@@ -55,20 +55,11 @@ Sao lưu khi đã dừng app. Chép tệp .local/nha.sqlite và các tệp cùng
 
 ## Bàn giao mã nguồn
 
-S08 còn chờ quyền công bố. Chưa có URL kho được xác minh. Chỉ thực hiện khi được phép đăng lên đúng kho. Trong VS Code mở Source Control, chọn Initialize Repository nếu chưa có Git. Rà từng mục Changes, giữ .gitignore và .gitattributes, không thêm .local, tệp thư hoặc bí mật. Giữ kit, vendor và giấy phép. Commit rồi dùng Publish to GitHub, chọn kho riêng và cấp quyền xem cho giảng viên. Nếu dùng Git trên bản sạch chưa có remote, tạo kho trống và thay URL bên dưới trước khi chạy.
+Mã nguồn đã công bố tại [tio-hash/NhaTro](https://github.com/tio-hash/NhaTro). Bản sửa cục bộ chưa được đẩy lên kho.
 
-```powershell
-git init
-git add .
-git status --short
-git diff --cached --stat
-git commit -m "Hoàn thiện đồ án Nhà Mình"
-git branch -M main
-git remote add origin <URL-kho-da-duoc-duyet>
-git push -u origin main
-```
+Khi khởi động, máy chủ tự nâng DB phiên bản 1 lên 2 trong giao dịch. Sao lưu trước khi nâng cấp. Hóa đơn cũ được giữ nguyên. Nếu phát hiện hạn trước ngày nhận phòng, đối chiếu hợp đồng, chỉ điều chỉnh hóa đơn chưa trả sau khi xác nhận với chủ và lưu nhật ký. Không đổi hạn các kỳ cũ theo ngày chạy bù.
 
-Dừng trước commit nếu thấy dữ liệu riêng. Rà quyền truy cập từ tài khoản được mời, tải bản sạch và lặp quy trình khởi động. Không thay remote hiện có.
+Khi thanh lý sớm, mở Hóa đơn ở kỳ thanh lý để kiểm tra mức giảm, tiền đã thu và số cần hoàn. Chỉ nhấn Xác nhận đã hoàn sau khi thực trả. Thanh toán có bộ lọc Chờ duyệt mọi kỳ.
 
 ## Đọc và trình bày
 

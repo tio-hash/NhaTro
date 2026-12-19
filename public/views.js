@@ -308,6 +308,22 @@ function invoice(z) {
             cash(y.amount),
           ]),
       ) +
+      (z.reduction
+        ? '<p>Gốc ' +
+          cash(z.original) +
+          ' · Giảm khi thanh lý ' +
+          cash(z.reduction) +
+          ' · Đã thu ' +
+          cash(z.paid) +
+          '</p>'
+        : '') +
+      (z.excess
+        ? '<p>' +
+          (z.refunded ? 'Đã hoàn ' + date(z.refunded) : 'Cần hoàn') +
+          ' · ' +
+          cash(z.excess) +
+          '</p>'
+        : '') +
       '<h3>Tổng ' +
       cash(z.total) +
       ' · Còn ' +
@@ -388,7 +404,7 @@ export function extra(p) {
                           {},
                           { id: l.id },
                           'Hoàn phần cọc còn lại',
-                          '<p>Cập nhật tài sản trước khi trả. Công nợ giữ riêng. Kỳ đã chốt sẽ ghi chi hoàn ngày dư nếu có.</p>',
+                          '<p>Cập nhật tài sản trước khi trả. Công nợ giữ riêng. Giảm phí ngày dư trên hóa đơn. Nếu đã thu vượt, xác nhận sau khi trả lại tiền tại Hóa đơn.</p>',
                         ),
                       )
                     : '')
@@ -503,11 +519,16 @@ export function extra(p) {
     )
   if (p === 'bills') {
     const pending = x.pending.filter((z) => roomOK(z.room)),
-      bills = x.bills.filter((z) => leaseOK(z.lease) && z.period === s.period)
+      bills = x.bills.filter(
+        (z) => leaseOK(z.lease) && (s.mode === 'allDebt' ? z.debt > 0 : z.period === s.period),
+      )
     return (
       header(
-        'Kỳ ' + s.period,
-        add('Chạy bù', () => save('catchup', {})) +
+        s.mode === 'allDebt' ? 'Nợ tất cả các kỳ' : 'Kỳ ' + s.period,
+        btn(s.mode === 'allDebt' ? 'Theo kỳ' : 'Nợ mọi kỳ', () =>
+          go('bills', s.mode === 'allDebt' ? '' : 'allDebt'),
+        ) +
+          add('Chạy bù', () => save('catchup', {})) +
           (tenant
             ? btn('Liên kết hồ sơ', () => form('Nhận lời mời', 'link', [['code', 'Mã mời từ chủ nhà']]))
             : ''),
@@ -522,13 +543,31 @@ export function extra(p) {
         bills
           .sort((a, b) => b.debt - a.debt)
           .map((z) => [
-            e(leaseName(z.lease)),
+            e(leaseName(z.lease)) + ' · ' + z.period,
             date(z.due),
             cash(z.total),
             cash(z.debt),
-            badge(!z.debt ? 'Đã thu' : z.debt === z.total ? 'Chưa thu' : 'Thu một phần') +
-              (z.debt && z.due < x.today ? badge('Quá hạn') : ''),
+            badge(
+              z.refund
+                ? 'Cần hoàn'
+                : z.refunded
+                  ? 'Đã hoàn'
+                  : !z.debt
+                    ? 'Đã thu'
+                    : z.debt === z.total
+                      ? 'Chưa thu'
+                      : 'Thu một phần',
+            ) + (z.debt && z.due < x.today ? badge('Quá hạn') : ''),
             btn('Xem', () => invoice(z)) +
+              (owner && z.refund
+                ? btn('Xác nhận đã hoàn ' + cash(z.refund), () =>
+                    confirmAction(
+                      'Bạn đã trả lại ' + cash(z.refund) + ' cho hóa đơn #' + z.id + '?',
+                      'refund',
+                      { id: z.id },
+                    ),
+                  )
+                : '') +
               (z.debt && (owner || tenant)
                 ? tenant && x.payments.some((a) => a.bill === z.id && a.mine && a.status === 'Chờ duyệt')
                   ? badge('Chờ duyệt')
@@ -545,17 +584,48 @@ export function extra(p) {
         : '')
     )
   }
-  if (p === 'payments')
+  if (p === 'payments') {
+    const scoped = x.payments.filter((a) => leaseOK(get('bills', a.bill).lease))
+    const received = scoped.filter((a) => a.status === 'Đã thu' && a.day.startsWith(s.period))
+    const rows =
+      s.mode === 'pending'
+        ? scoped.filter((a) => a.status === 'Chờ duyệt')
+        : s.mode === 'received'
+          ? received
+          : scoped.filter((a) =>
+              a.status === 'Đã thu'
+                ? a.day.startsWith(s.period)
+                : get('bills', a.bill).period === s.period,
+            )
     return (
+      '<h2>Thực thu ' +
+      s.period +
+      ' · ' +
+      cash(received.reduce((n, a) => n + a.amount, 0)) +
+      '</h2>' +
+      [
+        ['', 'Theo kỳ'],
+        ['received', 'Chỉ thực thu'],
+        ['pending', 'Chờ duyệt mọi kỳ'],
+      ]
+        .map(([mode, title]) =>
+          btn(title, () => go(p, mode), (s.mode || '') === mode ? 'primary' : 'soft'),
+        )
+        .join('') +
+      '<p>Đã thu theo ngày xác nhận. Chờ duyệt và từ chối theo kỳ hóa đơn.</p>' +
       '<p>Đối soát thủ công, không chuyển tiền ngân hàng.</p>' +
       list(
         ['Hóa đơn', 'Số tiền', 'Phương thức', 'Duyệt', 'Ngày thu', ''],
-        x.payments
+        rows
           .slice()
           .reverse()
-          .filter((a) => leaseOK(get('bills', a.bill).lease))
           .map((a) => [
-            '#' + a.bill + ' · ' + e(leaseName(get('bills', a.bill).lease)),
+            '#' +
+              a.bill +
+              ' · ' +
+              get('bills', a.bill).period +
+              ' · ' +
+              e(leaseName(get('bills', a.bill).lease)),
             cash(a.amount),
             a.method,
             badge(a.status),
@@ -577,6 +647,7 @@ export function extra(p) {
           ]),
       )
     )
+  }
   if (p === 'ledger')
     return (
       header(
@@ -591,11 +662,15 @@ export function extra(p) {
           ]),
         ),
       ) +
-      '<p>Tiền hóa đơn đã duyệt được tổng hợp riêng ở Thanh toán.</p>' +
+      '<h3>Chi ' +
+      cash(x.stats.at(-1).expense) +
+      ' · Thu khác ' +
+      cash(x.stats.at(-1).other) +
+      '</h3><p>Tiền hóa đơn đã duyệt được tổng hợp riêng ở Thanh toán.</p>' +
       list(
         ['Khu', 'Ngày', 'Loại', 'Số tiền', 'Nội dung'],
         x.ledger
-          .filter(inSite)
+          .filter((a) => inSite(a) && a.day.startsWith(s.period))
           .reverse()
           .map((a) => [e(name('sites', a.site)), date(a.day), a.kind, cash(a.amount), e(a.detail)]),
       )
@@ -653,6 +728,28 @@ function dashboard() {
     ['Lấp đầy', z.occupancy === null ? '—' : z.occupancy + '%', 'rooms'],
     ['Sắp hết hạn', soon.length + ' hợp đồng', 'leases'],
   ]
+  function openKpi(page) {
+    if (page === 'rooms')
+      return show(
+        'Phòng khả dụng ngày ' + date(z.day),
+        table(
+          ['Phòng', 'Trạng thái'],
+          z.availableIds.map((id) => [
+            e(roomName(id)),
+            badge(z.occupiedIds.includes(id) ? 'Đang thuê' : 'Trống'),
+          ]),
+        ),
+      )
+    if (page === 'leases')
+      return show(
+        'Hết hạn trong 30 ngày',
+        table(
+          ['Hợp đồng', 'Hết hạn'],
+          soon.map((l) => [e(leaseName(l.id)), date(l.end)]),
+        ),
+      )
+    go(page, page === 'payments' ? 'received' : '')
+  }
   const rows = x.stats.map((a) => [
     a.period,
     ...[a.due, a.received, a.other, a.expense, a.profit, a.debt].map(cash),
@@ -665,7 +762,7 @@ function dashboard() {
     kpis
       .map(
         ([k, v, page]) =>
-          '<button ' + bind(() => go(page)) + '>' + k + '<strong>' + v + '</strong></button>',
+          '<button ' + bind(() => openKpi(page)) + '>' + k + '<strong>' + v + '</strong></button>',
       )
       .join('') +
     '</div><div class="grid plots">' +
@@ -700,7 +797,7 @@ function dashboard() {
     btn(
       'Chờ duyệt · ' +
         x.payments.filter((a) => a.status === 'Chờ duyệt' && leaseOK(get('bills', a.bill).lease)).length,
-      () => go('payments'),
+      () => go('payments', 'pending'),
     ) +
     btn('Thiếu dữ liệu · ' + x.pending.filter((a) => roomOK(a.room)).length, () => go('bills')) +
     btn('Sự cố mở · ' + x.issues.filter((a) => leaseOK(a.lease) && a.status !== 'Hoàn tất').length, () =>

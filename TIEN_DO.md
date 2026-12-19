@@ -9,7 +9,7 @@
 3. Sự cố, thông báo SSE, tác vụ định kỳ, tin đăng, hẹn xem, sơ đồ, thống kê và xuất báo cáo. Kiểm tra lại phạm vi và thời gian.
 4. Làm lần lượt hỏi đáp, OCR, bất thường, dự báo, trợ lý. Kiểm riêng từng thuật toán và giao diện.
 5. Seed 19 kỳ trên bản sạch, thử chạy lặp. Chạy bộ test và trình duyệt ngoại tuyến, kiểm chứng tệp, ảnh và sửa lỗi.
-6. Đối chiếu 38 mã, ERD, báo cáo, hướng dẫn, diễn tập khởi động. Chờ quyền công bố GitHub.
+6. Đối chiếu 38 mã, ERD, báo cáo, hướng dẫn, diễn tập khởi động. Đã công bố tại [tio-hash/NhaTro](https://github.com/tio-hash/NhaTro).
 
 ## Kết quả
 
@@ -47,4 +47,6 @@
 
 - Hoàn tất docs/DOI_CHIEU.md (38 dòng), BAO_CAO, THUYET_TRINH, VAN_DAP. Đã chạy lại node scripts/erd.cjs và node scripts/e2e.cjs sau định dạng, thành công. Mở rộng .gitignore. Tiếp theo kiểm bản đóng gói không có bí mật, chạy lại và xác minh URL.
 
-- Đã đóng gói .local/NhaMinh-ma-nguon.zip bằng danh sách cho phép, không kèm .local, DB hay tài khoản. Giải nén vào thư mục tạm mới, node kiem-tra.cjs đạt SAN SANG, seed hai lần an toàn, node --test đạt 12/12 (0 lỗi, 0 bỏ qua), node scripts/e2e.cjs đạt toàn luồng không lỗi console, chỉ loopback. Đã mở ERD.html bằng trình duyệt, kiểm liên kết tài liệu và 38 mã duy nhất. node app.cjs chạy tại http://127.0.0.1:3000 và trang trực tiếp hiện 3 tin. Đã hoàn tất phần cục bộ. S08 chờ quyền công bố và kiểm tra URL GitHub. Chưa có ảnh đồng hồ thật, điện thoại thật hay máy in để kiểm tra phần cứng. Khi nối lại, giữ nguyên dữ liệu, dùng README.md và docs/DEMO.md.
+- Đã đóng gói .local/NhaMinh-ma-nguon.zip bằng danh sách cho phép, không kèm .local, DB hay tài khoản. Giải nén vào thư mục tạm mới, node kiem-tra.cjs đạt SAN SANG, seed hai lần an toàn, node --test đạt 12/12 (0 lỗi, 0 bỏ qua), node scripts/e2e.cjs đạt toàn luồng không lỗi console, chỉ loopback. Đã mở ERD.html bằng trình duyệt, kiểm liên kết tài liệu và 38 mã duy nhất. node app.cjs chạy tại http://127.0.0.1:3000 và trang trực tiếp hiện 3 tin. Đã hoàn tất phần cục bộ. S08 đã có kho GitHub. Chưa có ảnh đồng hồ thật, điện thoại thật hay máy in để kiểm tra phần cứng. Khi nối lại, giữ nguyên dữ liệu, dùng README.md và docs/DEMO.md.
+
+- Đợt sửa P0–P3 ngày 19/12/2026. Sửa hạn kỳ đầu, giảm nợ và xác nhận hoàn riêng, kỳ báo cáo, 7 ý định AI bổ sung, cảnh báo OCR và S08. Không có hóa đơn cũ sai hạn trước ngày nhận hoặc hợp đồng đã thanh lý trong DB máy này. Đã thử migration trên bản sao, sao lưu .local/truoc-nang-cap-*.sqlite, nâng DB lên v2 và khởi động lại. 294 hóa đơn, 29 bảng, 34 FK. node --test đạt 21/21, node scripts/e2e.cjs qua cả xác nhận hoàn. Chưa có ảnh đồng hồ thật. Thay đổi chỉ ở máy, chưa commit hoặc push.

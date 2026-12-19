@@ -18,7 +18,7 @@ Khách lọc tin trống và đặt lịch. Chủ duyệt, tạo hồ sơ và k�
 
 ## 4 · Tính đúng và thu đúng
 
-Chốt đủ hai đồng hồ, kiểm từng dòng hóa đơn rồi thanh toán từng phần. Dùng ví dụ 3.465.000 đ, sau lần duyệt đầu còn 1.465.000 đ. Cọc ở sổ riêng. Thử lại yêu cầu trùng và giải thích giao dịch.
+Chốt đủ hai đồng hồ, kiểm từng dòng hóa đơn rồi thanh toán từng phần. Dùng ví dụ 3.465.000 đ, sau lần duyệt đầu còn 1.465.000 đ. Cọc ở sổ riêng. Thanh lý sớm giảm nghĩa vụ trước, chỉ ghi chi khi trả lại phần thu vượt. Thử lại yêu cầu trùng và giải thích giao dịch.
 
 ![Hóa đơn minh họa phụ thuộc ngày ký](anh/hoa-don.png)
 
@@ -36,4 +36,4 @@ Hỏi giá từ tin, đọc một ảnh, đối chiếu ngày và số đo. Phâ
 
 ## 7 · Bằng chứng và giới hạn
 
-Chạy node --test và trình bày kịch bản E2E. Tải báo cáo, đối chiếu khu, kỳ, số thực thu. Nêu giới hạn ảnh thật, email cục bộ, giao dịch thủ công và trạng thái GitHub. Kết thúc bằng câu hỏi từ [vấn đáp](VAN_DAP.md).
+Chạy node --test và trình bày kịch bản E2E. Tải báo cáo, đối chiếu khu, kỳ, số thực thu. Nêu giới hạn ảnh thật, email cục bộ, giao dịch thủ công và giới thiệu kho [tio-hash/NhaTro](https://github.com/tio-hash/NhaTro). Kết thúc bằng câu hỏi từ [vấn đáp](VAN_DAP.md).

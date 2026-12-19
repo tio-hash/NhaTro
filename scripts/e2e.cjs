@@ -11,7 +11,8 @@ const live = new Set()
 const button = (p, name) => p.getByRole('button', { name, exact: true }).first()
 const field = (p, name) => p.locator('dialog [name="' + name + '"]')
 const click = (p, k) => button(p, k).click()
-const shot = (p, k) => p.screenshot({ path: 'docs/anh/' + k + '.png' })
+const shot = (p, k) =>
+  p.screenshot({ path: (process.env.NHATRO_SHOTS || 'docs/anh') + '/' + k + '.png' })
 const nav = async (p, k) => {
   if (await p.locator('main .menu').isVisible()) await p.locator('main .menu').click()
   await p.locator('nav').getByRole('button', { name: k }).first().click()
@@ -344,5 +345,15 @@ async function lifecycle(a, d) {
   await fill('reason', 'Hoàn cọc')
   await submit('Hoàn phần cọc còn lại')
   assert.equal(d.get('SELECT closed FROM leases WHERE id=?', lease).closed, d.today())
+  const settled = d.get('SELECT * FROM balances WHERE id=?', z.id)
+  if (d.today() !== require('../server/db.cjs').last(z.period)) {
+    assert.ok(settled.refund > 0)
+    await nav(a, 'Hóa đơn')
+    await a.locator('#query').fill('P909')
+    await a.getByRole('button', { name: /Xác nhận đã hoàn/ }).click()
+    await click(a, 'Xác nhận')
+    await a.locator('dialog').waitFor({ state: 'hidden' })
+    assert.equal(d.get('SELECT refund FROM balances WHERE id=?', z.id).refund, 0)
+  }
   console.log('C03–09 · tạo người và phòng, ký, sửa kết quả OCR, chốt, thu, thanh lý trên trình duyệt')
 }

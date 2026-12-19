@@ -146,7 +146,9 @@ export function ocr(f) {
         ' · Tin cậy ' +
         r.confidence +
         '/100'
-      if (r.digits != null) f.elements.value.value = r.digits
+      if (r.digits == null || r.confidence < 80)
+        out.textContent += ' · Kết quả chưa chắc chắn. Kiểm tra ảnh và nhập lại nếu cần.'
+      f.elements.value.value = r.digits ?? ''
       reset()
       f.oninput()
     } catch (err) {
@@ -183,7 +185,7 @@ function analysis() {
                 s.site = r.site
                 s.period = r.period
                 await load()
-                go(r.page)
+                go(r.page, r.mode)
               })
             : '')
       } catch (err) {
@@ -192,7 +194,7 @@ function analysis() {
     }
   })
   return (
-    '<form id="assistant" class="card"><h2>Trợ lý chủ nhà</h2><label>Hỏi về công nợ, tiêu thụ, hợp đồng hoặc lợi nhuận<input required name="question" maxlength="400" placeholder="Tháng này còn những phòng nào chưa đóng tiền?"></label><button class="primary">Tra cứu</button><output class="answer"></output></form>' +
+    '<form id="assistant" class="card"><h2>Trợ lý chủ nhà</h2><label>Hỏi về thu chi, công nợ, phòng, người thuê, điện nước hoặc hợp đồng<input required name="question" maxlength="400" placeholder="Tháng này còn những phòng nào chưa đóng tiền?"></label><button class="primary">Tra cứu</button><output class="answer"></output></form>' +
     prediction() +
     '<h2>Tiêu thụ · ' +
     s.period +

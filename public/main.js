@@ -262,7 +262,8 @@ function welcome() {
     '</div>'
   )
 }
-export function go(page) {
+export function go(page, mode = '') {
+  state.mode = mode
   Object.assign(state, { page, q: '', offset: 0 })
   render()
   scrollTo(0, 0)
@@ -585,6 +586,7 @@ const auditNames = {
   cash: 'Thu tiền mặt',
   pay: 'Báo đã trả',
   review: 'Đối soát',
+  refund: 'Xác nhận hoàn tiền',
   ledger: 'Thu chi',
   seen: 'Đọc thông báo',
   notice: 'Gửi thông báo',

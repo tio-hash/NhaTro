@@ -29,11 +29,12 @@ function metrics(x, site, p) {
       r.since <= day &&
       !x.repairs.some((m) => m.room === r.id && m.start <= day && (!m.end || m.end > day)),
   )
-  const occupied = usable.filter((r) =>
+  const occupiedRooms = usable.filter((r) =>
     leases.some(
       (l) => l.room === r.id && l.start <= day && l.end >= day && (!l.closed || l.closed > day),
     ),
-  ).length
+  )
+  const occupied = occupiedRooms.length
   const occupancy = usable.length ? +((occupied * 100) / usable.length).toFixed(2) : null
   return {
     period: p,
@@ -44,6 +45,8 @@ function metrics(x, site, p) {
     expense,
     profit: received + other - expense,
     occupancy,
+    availableIds: usable.map((r) => r.id),
+    occupiedIds: occupiedRooms.map((r) => r.id),
     occupied,
     usable: usable.length,
     vacancy: occupancy == null ? null : +(100 - occupancy).toFixed(2),
@@ -113,6 +116,13 @@ function file(res, x, q) {
     const rows = x.lines
       .filter((y) => y.bill === z.id)
       .map((y) => [y.kind, y.old ?? '—', y.value ?? '—', +y.qty.toFixed(5), y.price, y.amount])
+    if (z.reduction)
+      rows.push(
+        ['Hóa đơn gốc', '', '', '', '', z.original],
+        ['Giảm khi thanh lý', '', '', '', '', -z.reduction],
+      )
+    if (z.excess)
+      rows.push([z.refunded ? 'Đã hoàn ' + z.refunded : 'Cần hoàn', '', '', '', '', z.excess])
     rows.push(['Tổng', '', '', '', '', z.total], ['Còn nợ', '', '', '', '', z.debt])
     file = pdf({
       title,
@@ -122,7 +132,7 @@ function file(res, x, q) {
       rows,
       footer: a
         ? 'Đã nhận ' + money(a.amount) + ' · ' + a.method + ' · ' + a.day
-        : 'Đã thu ' + money(z.total - z.debt) + ' · Đơn vị VND',
+        : 'Đã thu ' + money(z.paid) + ' · Đơn vị VND',
     })
   }
   res.setHeader(

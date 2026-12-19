@@ -1,6 +1,6 @@
 # Sơ đồ và từ điển SQLite
 
-Mở [sơ đồ ngoại tuyến](ERD.html) bằng trình duyệt. Chạy lại bằng `node scripts/erd.cjs`. Nguồn là migration server/001.sql. Mỗi mũi tên đi từ bảng con sang khóa id của bảng cha. PK là khóa chính, FK là khóa ngoại. Dấu ! là NOT NULL hoặc PK. Đối chiếu CHECK, UNIQUE và giá trị mặc định trong DDL dưới từng bảng.
+Mở [sơ đồ ngoại tuyến](ERD.html) bằng trình duyệt. Chạy lại bằng `node scripts/erd.cjs`. Nguồn là migration server/001.sql và server/002.sql. Mỗi mũi tên đi từ bảng con sang khóa id của bảng cha. PK là khóa chính, FK là khóa ngoại. Dấu ! là NOT NULL hoặc PK. Đối chiếu CHECK, UNIQUE và giá trị mặc định trong DDL dưới từng bảng.
 
 ## Tài khoản và thông tin
 
@@ -358,6 +358,26 @@ CREATE TABLE payments(id INTEGER PRIMARY KEY, bill INTEGER NOT NULL REFERENCES b
 CREATE TABLE ledger(id INTEGER PRIMARY KEY, site INTEGER NOT NULL REFERENCES sites, day TEXT NOT NULL, kind TEXT CHECK(kind IN ('Thu khác','Chi')), amount INTEGER CHECK(amount>0), detail TEXT NOT NULL);
 ```
 
+### adjustments · Giảm nghĩa vụ
+
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| id (PK) | INTEGER ! | Khóa chính, bản băm đối với phiên và mã khôi phục |
+| bill | INTEGER ! | FK → bills.null · Hóa đơn |
+| day | TEXT ! | Ngày nghiệp vụ |
+| amount | INTEGER ! | Số tiền VND |
+| ledger | INTEGER | FK → ledger.null · Thu chi khác |
+
+```sql
+CREATE TABLE adjustments(
+ id INTEGER PRIMARY KEY,
+ bill INTEGER NOT NULL UNIQUE REFERENCES bills,
+ day TEXT NOT NULL,
+ amount INTEGER NOT NULL CHECK(amount>0),
+ ledger INTEGER UNIQUE REFERENCES ledger
+);
+```
+
 ## Vận hành và tìm phòng
 
 ### issues · Sự cố
@@ -418,7 +438,7 @@ CREATE TABLE appointments(id INTEGER PRIMARY KEY, listing INTEGER NOT NULL REFER
 
 ## Chỉ mục tường minh và khung nhìn
 
-units nối phòng qua tầng, tòa và khu để lấy chủ. balances lấy tổng trừ các giao dịch đã duyệt. Hai khung nhìn không lưu thêm bản sao.
+units nối phòng qua tầng, tòa và khu để lấy chủ. balances trừ điều chỉnh khỏi tổng gốc, đối chiếu số đã thu để tách dư nợ, thu vượt và phần còn phải hoàn. Hai khung nhìn không lưu thêm bản sao.
 
 ```sql
 CREATE INDEX lease_room ON leases(room,start,end);
@@ -426,5 +446,14 @@ CREATE INDEX cash_day ON ledger(site,day);
 CREATE INDEX inbox ON notices(user,id);
 CREATE UNIQUE INDEX reservation ON appointments(listing,slot) WHERE status IN ('Chờ duyệt','Đã duyệt');
 CREATE VIEW units AS SELECT r.*,f.building,b.site,s.owner FROM rooms r JOIN floors f ON f.id=r.floor JOIN buildings b ON b.id=f.building JOIN sites s ON s.id=b.site;
-CREATE VIEW balances AS SELECT b.*,b.total-coalesce((SELECT sum(p.amount) FROM payments p WHERE p.bill=b.id AND p.status='Đã thu'),0) debt FROM bills b;
+CREATE VIEW balances AS
+WITH net AS (
+ SELECT b.id,b.lease,b.period,b.due,b.total original,
+        coalesce(a.amount,0) reduction,b.total-coalesce(a.amount,0) total,
+        coalesce((SELECT sum(p.amount) FROM payments p WHERE p.bill=b.id AND p.status='Đã thu'),0) paid,
+        g.day refunded
+ FROM bills b LEFT JOIN adjustments a ON a.bill=b.id LEFT JOIN ledger g ON g.id=a.ledger
+)
+SELECT *,max(total-paid,0) debt,max(paid-total,0) excess,
+ CASE WHEN refunded IS NULL THEN max(paid-total,0) ELSE 0 END refund FROM net;
 ```

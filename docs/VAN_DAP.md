@@ -24,7 +24,7 @@
 
 **Tranh chấp lịch xem xử lý ở đâu?** reservation trong 001.sql là chỉ mục duy nhất cho lịch chờ hoặc đã duyệt. Hủy hoặc từ chối sẽ trả khung giờ. Mã khách được băm.
 
-**Trợ lý có sinh SQL tùy ý không?** Không. server/assistant.cjs nhận diện một trong bốn ý định, kiểm tham số và gọi hàm chỉ đọc. Chủ khác có tập phòng khác. Câu mơ hồ được hỏi lại.
+**Trợ lý có sinh SQL tùy ý không?** Không. server/assistant.cjs nhận diện một trong 11 ý định, kiểm tham số và gọi hàm chỉ đọc. Chủ khác có tập phòng khác. Câu mơ hồ được hỏi lại.
 
 **Tại sao 100 kWh lên 130 không vào Q2?** Điều kiện là lớn hơn 30%. Q2 dùng lượng tiêu thụ và phép nhân chéo. A03 còn xét ngưỡng trung vị và MAD độc lập.
 
