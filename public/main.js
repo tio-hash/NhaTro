@@ -1,3 +1,4 @@
+import { syncFloatingChat } from './floating-ai.js'
 import { extra, options, nav, detail } from './views.js'
 const $ = (s) => document.querySelector(s),
   app = $('#app'),
@@ -519,6 +520,7 @@ export async function load() {
     if (seq !== request) return
     data = v
     state.period ||= v.today.slice(0, 7)
+    syncFloatingChat(data, state)
     render()
     if (/^#reset=[a-f0-9]{64}$/.test(location.hash)) {
       auth('reset')

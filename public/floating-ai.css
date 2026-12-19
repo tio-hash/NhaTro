@@ -1,0 +1,28 @@
+#nm-ai { position: fixed; right: 20px; bottom: 20px; z-index: 90; color: #153437; font: 14px/1.5 'Segoe UI', Arial, sans-serif; }
+#nm-ai [hidden] { display: none !important; }
+#nm-ai-toggle { width: 62px; height: 62px; border-radius: 50%; background: #087660; color: white; box-shadow: 0 8px 24px #10393640; border: 2px solid white; margin: 0; font-size: 17px; }
+#nm-ai-panel { position: absolute; bottom: 76px; right: 0; width: min(390px, calc(100vw - 32px)); height: min(590px, calc(100dvh - 110px)); display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #cddcdb; border-radius: 18px; box-shadow: 0 12px 40px #10393635; }
+#nm-ai .nm-ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #087660; color: white; padding: 13px 14px; }
+#nm-ai .nm-ai-head strong { display: block; font-size: 17px; }
+#nm-ai-status { display: block; font-size: 12px; overflow-wrap: anywhere; color: #def9ef; }
+#nm-ai .nm-ai-head > div:first-child { min-width: 0; flex: 1; }
+#nm-ai .nm-ai-head button { background: #ffffff24; color: white; padding: 5px 10px; font-size: 19px; margin: 0 0 0 4px; }
+#nm-ai .nm-ai-tools { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #e4eeec; }
+#nm-ai .nm-ai-tools label { margin: 0; font-size: 12px; }
+#nm-ai .nm-ai-tools select { flex: 1; min-width: 0; font-size: 12px; padding: 6px; }
+#nm-ai-check { font-size: 11px; padding: 6px; margin: 0; white-space: nowrap; }
+#nm-ai-log { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: #f3f7f7; overscroll-behavior: contain; }
+#nm-ai .nm-ai-row { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 12px; }
+#nm-ai .nm-ai-row.user { align-items: flex-end; }
+#nm-ai .nm-ai-label { font-size: 11px; color: #506d6a; margin: 0 3px 3px; }
+#nm-ai .nm-ai-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; padding: 10px 12px; background: #fff; border: 1px solid #e2eae9; border-radius: 4px 14px 14px; user-select: text; }
+#nm-ai .user .nm-ai-text { background: #087660; color: #fff; border-color: #087660; border-radius: 14px 4px 14px 14px; }
+#nm-ai .nm-ai-copy { background: transparent; color: #506d6a; font-size: 11px; padding: 3px 7px; margin: 2px 0 0; }
+#nm-ai-form { display: block; margin: 0; padding: 10px; border-top: 1px solid #e4eeec; }
+#nm-ai-input { display: block; width: 100%; min-height: 60px; max-height: 110px; resize: vertical; font-size: 14px; }
+#nm-ai .nm-ai-sendrow { display: flex; justify-content: flex-end; gap: 5px; margin-top: 5px; }
+#nm-ai-send { background: #087660; color: white; }
+#nm-ai-stop { background: #ffebdf; color: #893818; }
+#nm-ai .nm-ai-foot { text-align: center; padding: 0 8px 9px; font-size: 10px; color: #506d6a; }
+@media (max-width: 560px) { #nm-ai { right: 12px; bottom: 12px; } #nm-ai-toggle { width: 54px; height: 54px; } #nm-ai-panel { bottom: 65px; width: calc(100vw - 24px); height: min(620px, calc(100dvh - 95px)); } }
+@media print { #nm-ai { display: none; } }

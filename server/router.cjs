@@ -5,6 +5,7 @@ const { session, auth, limitRequests } = require('./auth.cjs')
 const { scope, catalog } = require('./model.cjs')
 const { property } = require('./property.cjs')
 const features = require('./features.cjs')
+const { aiStatus, aiChat } = require('./local-ai.cjs')
 async function body(req, png) {
   check(
     req.headers['content-type']?.split(';')[0] === (png ? 'image/png' : 'application/json'),
@@ -82,6 +83,8 @@ function router(d) {
         '/main.js': 'text/javascript',
         '/views.js': 'text/javascript',
         '/ai.js': 'text/javascript',
+        '/floating-ai.js': 'text/javascript',
+        '/floating-ai.css': 'text/css',
         '/community.js': 'text/javascript',
       }
       if (Object.hasOwn(files, route)) {
@@ -97,6 +100,7 @@ function router(d) {
         return res.end()
       }
       check(['GET', 'POST'].includes(req.method), 'Sai phương thức', 405)
+      if (route === '/ai-status' && req.method === 'GET') return json(await aiStatus())
       const ctx = session(d, req, res),
         { u, s } = ctx
       ctx.origin = (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host
@@ -128,6 +132,10 @@ function router(d) {
       }
       const action = route.slice(1),
         b = await body(req, action === 'ocr')
+      if (action === 'ai-chat') {
+        limit('ai:' + s.id, 40)
+        return await aiChat(req, res, b)
+      }
       let result
       if (['register', 'login', 'logout', 'reset', 'forgot', 'manage'].includes(action))
         result = await auth(d, ctx, action, b, limit)
