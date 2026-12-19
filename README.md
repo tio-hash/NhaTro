@@ -55,11 +55,13 @@ Sao lưu khi đã dừng app. Chép tệp .local/nha.sqlite và các tệp cùng
 
 ## Bàn giao mã nguồn
 
-Mã nguồn đã công bố tại [tio-hash/NhaTro](https://github.com/tio-hash/NhaTro). Bản sửa cục bộ chưa được đẩy lên kho.
+Mã nguồn đã công bố tại [tio-hash/NhaTro](https://github.com/tio-hash/NhaTro). Bản sửa P0–P3 đã được đẩy lên kho tại commit [81a6bc4](https://github.com/tio-hash/NhaTro/commit/81a6bc4).
 
 Khi khởi động, máy chủ tự nâng DB phiên bản 1 lên 2 trong giao dịch. Sao lưu trước khi nâng cấp. Hóa đơn cũ được giữ nguyên. Nếu phát hiện hạn trước ngày nhận phòng, đối chiếu hợp đồng, chỉ điều chỉnh hóa đơn chưa trả sau khi xác nhận với chủ và lưu nhật ký. Không đổi hạn các kỳ cũ theo ngày chạy bù.
 
 Khi thanh lý sớm, mở Hóa đơn ở kỳ thanh lý để kiểm tra mức giảm, tiền đã thu và số cần hoàn. Chỉ nhấn Xác nhận đã hoàn sau khi thực trả. Thanh toán có bộ lọc Chờ duyệt mọi kỳ.
+
+Trợ lý phân biệt 6 tháng trước đã kết thúc, 6 tháng gần nhất gồm tháng hiện tại và một tháng cụ thể cách đây 3 tháng. Phòng giữ chỗ không được tính là phòng trống.
 
 ## Đọc và trình bày
 

@@ -44,14 +44,15 @@ function timeRange(q, today, selected) {
     const period = iso ? iso[1] + '-' + iso[2].padStart(2, '0') : vn[2] + '-' + vn[1].padStart(2, '0')
     return { period: input({ period }).period(), count: 1 }
   }
+  const range = target.match(/\b(cach day )?(\d+) thang\b( truoc\b)?/)
+  if (range) {
+    const count = Number(range[2])
+    check(count >= 1 && count <= 60, 'Chọn từ 1 đến 60 tháng')
+    if (range[1]) return { period: month(today, -count), count: 1 }
+    return { period: month(today, range[3] ? -1 : 0), count }
+  }
   if (/thang (truoc|vua roi|gan nhat da ket thuc)/.test(target))
     return { period: month(today, -1), count: 1 }
-  const range = target.match(/\b(\d+) thang\b/)
-  if (range) {
-    const count = Number(range[1])
-    check(count >= 1 && count <= 60, 'Chọn từ 1 đến 60 tháng')
-    return { period: month(today), count }
-  }
   if (/thang nay|hien tai/.test(target)) return { period: month(today), count: 1 }
   return { period: selected }
 }
@@ -133,7 +134,13 @@ function ask(d, x, b) {
     const people = new Set(
       x.members.filter((m) => active.some((l) => l.id === m.lease)).map((m) => m.person),
     )
-    const total = [stats.usable - stats.occupied, stats.occupancy, maintenance.length, people.size][
+    const vacant = at === x.today
+      ? x.rooms.filter((r) => rooms.has(r.id) && r.status === 'Trống').length
+      : stats.availableIds.filter((id) =>
+          !active.some((l) => l.room === id) &&
+          !leases.some((l) => l.room === id && !l.closed && l.start > at),
+        ).length
+    const total = [vacant, stats.occupancy, maintenance.length, people.size][
       intent - 8
     ]
     const detail = [

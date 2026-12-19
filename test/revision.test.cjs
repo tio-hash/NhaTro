@@ -115,3 +115,39 @@ test('Trợ lý giữ kỳ mục tiêu, chuyển năm, truy vấn bổ sung', as
     '2026-12',
   )
 })
+
+test('Trợ lý phân biệt khoảng tháng hoàn tất, gần nhất và tháng đơn qua năm', async (t) => {
+  const { d, bill } = await prepare(t)
+  const x = require('../server/model.cjs').scope(d, { id: 1, role: 'owner' })
+  x.today = '2027-01-15'
+  for (const [i, p] of ['2026-07', '2026-10', '2026-12', '2027-01'].entries()) {
+    const day = p + '-01'
+    x.payments.push({ bill, day, amount: 100 * (i+1), status: 'Đã thu' })
+    x.ledger.push({ site: x.sites[0].id, day, amount: i+1, kind: 'Chi' })
+  }
+  for (const [phrase, units] of [
+    ['tháng trước', 3], ['trong 6 tháng trước', 6],
+    ['6 tháng gần nhất', 9], ['cách đây 3 tháng', 2],
+  ]) {
+    for (const [kind, factor] of [['doanh thu',100], ['chi phí',1], ['lợi nhuận',99]]) {
+      const question = kind + ' ' + phrase
+      assert.equal(require('../server/assistant.cjs').ask(d,x,{question}).total, units * factor, question)
+    }
+  }
+})
+
+test('Trợ lý chỉ đếm phòng Trống đúng khu và chủ, loại Giữ chỗ', async (t) => {
+  const { client } = await fixture(t)
+  const a = await client('a'), b = await client('b')
+  const { room, roomData, person, site } = await setup(a)
+  const other = await setup(b,'d')
+  await a('rooms', { ...roomData, name: '102', maintenance: 1 })
+  await a('rooms', { ...roomData, name: '103' })
+  const question = 'Có bao nhiêu phòng trống?'
+  assert.equal((await a('ask',{question,site})).total,2)
+  await a('lease',{room,people:[person],start:'2026-06-01',end:'2026-08-31',rent:3000000,deposit:0,bikes:0,Điện:0,Nước:0})
+  assert.equal((await a()).rooms.find(r=>r.id===room).status,'Giữ chỗ')
+  assert.equal((await a('ask',{question,site})).total,1)
+  assert.equal((await a('ask',{question})).total,1)
+  await a('ask',{question,site:other.site},403)
+})
